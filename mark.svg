@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs>
+<linearGradient id="moon" x2=".75" y2="1"><stop stop-color="#fbfbfb"/><stop offset=".54" stop-color="#c5c5c5"/><stop offset="1" stop-color="#939393"/></linearGradient>
+<mask id="cut"><circle cx="63" cy="64" r="49" fill="white"/><circle cx="83" cy="44" r="42"/><path stroke="black" stroke-width="4" d="M0 66H34M0 76H46M0 86H53M40 97H67M72 97H99M51 108H80"/></mask>
+</defs>
+<path fill="url(#moon)" mask="url(#cut)" d="M0 0H128V128H0Z"/>
+<path fill="#d7d7d7" d="M84 17Q86 39 105 41Q86 43 84 65Q82 43 63 41Q82 39 84 17M107 57v6h6v4h-6v6h-4v-6h-6v-4h6v-6Z"/>
+<path fill="#c5c5c5" d="M6 74h6v6H6zm13 12h6v6h-6zm10 11h5v5h-5zm11 10h5v5h-5z"/>
+</svg>

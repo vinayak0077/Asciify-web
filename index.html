@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asciify — Vinayak Sharma</title>
+<link rel="stylesheet" href="style.css?v=10">
+<link rel="icon" href="mark.svg?v=10">
+<script type="module" src="ui.js"></script>
+<script type="module" src="app.js"></script>
+<body>
+<div id="skyArt" aria-hidden="true"></div>
+<header>
+  <a href="/" class="brand">Vinayak Sharma</a><small>/ <a href="../">Tools</a> / Asciify</small>
+
+  <nav aria-label="Screens">
+    <a id="navEditor" href="#editor">Editor</a>
+    <a id="navLibrary" href="#library">Library</a>
+  </nav>
+</header>
+
+<main id="editor">
+  <div class="stage">
+    <section id="drop" aria-labelledby="title">
+      <img class="symbol" src="mark.svg?v=10" alt=""><h1 id="title">Asciify<span>.</span></h1>
+      <p>Turn images, video and text into ASCII wallpapers. Your files stay on your device.</p>
+      <label class="mag"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 16V3M6 9l6-6 6 6M3 15v5h18v-5"/></svg> Choose file<input id="file" class="sr" type="file" accept=".png,.jpg,.jpeg,.webp,.bmp,.mp4,.mov,.webm,.gif,.mkv,.txt,.rhai"></label>
+      <small>or drag it here</small>
+      <details class="ideas"><summary>✧ &nbsp; Image &amp; video prompt ideas</summary><div class="prompts">
+        <article id="promptImage" class="card">
+          <small>AI PROMPT / IMAGE</small>
+          <p>A single bold subject on a pure black background, strong rim light, high contrast, no text.</p>
+          <button id="copyImage" type="button">Copy</button>
+        </article>
+        <article id="promptVideo" class="card">
+          <small>AI PROMPT / VIDEO</small>
+          <p>A slow looping shot of one bright subject on black, locked camera, high contrast, no cuts.</p>
+          <button id="copyVideo" type="button">Copy</button>
+        </article>
+      </div></details>
+    </section>
+
+    <div id="mediaWorkspace" hidden style="display:none">
+    <figure id="preview">
+      <canvas id="canvas" width="1920" height="1080" role="img" aria-label="ASCII preview"></canvas>
+      <figcaption id="empty">No preview yet</figcaption>
+    </figure>
+
+    <fieldset id="styles">
+      <legend class="sr">Style</legend>
+      <label><input type="radio" name="style" value="0" checked><canvas id="thumb0" width="160" height="90"></canvas>Style 1</label>
+      <label><input type="radio" name="style" value="1"><canvas id="thumb1" width="160" height="90"></canvas>Style 2</label>
+      <label><input type="radio" name="style" value="2"><canvas id="thumb2" width="160" height="90"></canvas>Style 3</label>
+      <label><input type="radio" name="style" value="3"><canvas id="thumb3" width="160" height="90"></canvas>Style 4</label>
+    </fieldset>
+
+    <div id="transport" class="bar">
+      <button id="play" type="button" disabled>Play</button>
+      <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position" disabled>
+      <output id="time">0.0 / 0.0 s</output>
+    </div>
+    </div>
+  </div>
+
+  <aside id="settings" aria-label="Settings">
+    <section>
+      <h2>Frame rate</h2>
+      <div id="fps" class="seg" role="radiogroup" aria-label="Frame rate">
+        <label><input type="radio" name="fps" value="low">Low<i>6</i></label>
+        <label><input type="radio" name="fps" value="med" checked>Med<i>12</i></label>
+        <label><input type="radio" name="fps" value="high">High<i>24</i></label>
+        <label><input type="radio" name="fps" value="extreme">Extreme<i>30</i></label>
+        <label><input type="radio" name="fps" value="custom">Custom<i>1-60</i></label>
+      </div>
+      <label id="customRow" class="row">Frames per second<input id="fpsManual" type="number" min="1" max="60" value="12"></label>
+    </section>
+
+    <section>
+      <h2>Resolution</h2>
+      <div id="resolution" class="seg" role="radiogroup" aria-label="Resolution">
+        <label><input type="radio" name="res" value="720">720p</label>
+        <label><input type="radio" name="res" value="1080" checked>1080p</label>
+        <label><input type="radio" name="res" value="1440">1440p</label>
+      </div>
+    </section>
+
+    <section id="ascii" class="media">
+      <h2>ASCII</h2>
+      <label class="range">Width <output for="width">240 cols</output><input id="width" type="range" min="40" max="240" value="240" data-unit=" cols"></label>
+      <div class="charset-picker"><label for="charset" id="charset-title">Charset</label><select id="charset"></select></div>
+      <label class="row">Invert<input id="invert" type="checkbox" role="switch"></label>
+    </section>
+
+    <section id="adjust" class="media">
+      <h2>Adjust</h2>
+      <label class="range">Brightness <output for="brightness">+0</output><input id="brightness" type="range" min="-100" max="100" value="0" data-signed></label>
+      <label class="range">Contrast <output for="contrast">+0</output><input id="contrast" type="range" min="-100" max="100" value="0" data-signed></label>
+      <label class="range">Saturation <output for="saturation">+0</output><input id="saturation" type="range" min="-100" max="100" value="0" data-signed></label>
+      <label class="range">Color boost <output for="boost">0</output><input id="boost" type="range" min="0" max="100" value="0"></label>
+      <p>Color boost keeps dim colors vivid on black.</p>
+      <button id="reset" type="button" disabled>Reset adjustments</button>
+    </section>
+
+    <section id="textSettings" hidden>
+      <h2>Text</h2>
+      <label class="range">Size <output for="textPx">64 px</output><input id="textPx" type="range" min="16" max="200" value="64" data-unit=" px"></label>
+      <label class="range">Wrap width <output for="textWrap">1600 px</output><input id="textWrap" type="range" min="400" max="3000" value="1600" data-unit=" px"></label>
+    </section>
+
+    <section>
+      <h2>Loop</h2>
+      <label class="row">Duration (s)<input id="duration" type="number" min="1" max="30" step="0.1" value="4.0"></label>
+      <label class="row">Boomerang<input id="boomerang" type="checkbox" role="switch"></label>
+      <p>Plays forward then backward for a seamless loop</p>
+    </section>
+
+    <section>
+      <h2>Interface</h2>
+      <label class="row">Reduce motion<input id="calm" type="checkbox" role="switch"></label>
+      <p>Stops ambient animation. Resets when the app restarts.</p>
+    </section>
+  </aside>
+
+  <div id="exportBar">
+    <output id="status">Choose a file to begin.</output>
+    <button id="clear" type="button" hidden>Clear</button>
+    <button id="save" type="button">Save to library</button>
+    <button id="export" type="button" class="mag" disabled>Export</button>
+  </div>
+</main>
+
+<main id="library" hidden>
+  <div class="shelf-head"><h2>Library</h2><span id="total"></span></div><div class="filters"><input type="search" placeholder="Search wallpapers" aria-label="Search wallpapers" id="query"><details id="transfer" hidden>
+    <summary aria-label="Import and export wallpapers" title="Import and export">Manage <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+    <div id="transferMenu"></div>
+  </details><button id="density" type="button" aria-pressed="false">Larger cards</button><a id="createLink" href="#editor"><span><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="1.6"/></svg>Create</span></a></div>
+  <p id="libraryEmpty">Save a wallpaper from the editor to start your collection.</p>
+  <ul id="grid"></ul><p id="noMatch" hidden>No matching wallpapers.</p>
+  <template id="cardTemplate">
+    <li class="card"><canvas width="320" height="180"></canvas><strong></strong><small></small></li>
+  </template>
+</main>
+
+<dialog id="saveDialog" aria-labelledby="saveTitle">
+  <form method="dialog">
+    <h2 id="saveTitle">Save to library</h2>
+    <label class="range">Name<input id="saveName" type="text" maxlength="80" autocomplete="off"></label>
+    <div class="bar">
+      <button id="saveCancel" value="cancel">Cancel</button>
+      <button id="saveConfirm" class="mag" value="save">Save</button>
+    </div>
+  </form>
+</dialog>
+<script src="orbits.js?v=10"></script>
+<script src="glass.js?v=10"></script><script src="atmosphere.js?v=10"></script>
+</body>
+</html>

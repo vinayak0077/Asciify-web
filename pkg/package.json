@@ -1,0 +1,15 @@
+{
+  "name": "asciify-wasm",
+  "type": "module",
+  "version": "0.1.0",
+  "files": [
+    "asciify_wasm_bg.wasm",
+    "asciify_wasm.js",
+    "asciify_wasm.d.ts"
+  ],
+  "main": "asciify_wasm.js",
+  "types": "asciify_wasm.d.ts",
+  "sideEffects": [
+    "./snippets/*"
+  ]
+}

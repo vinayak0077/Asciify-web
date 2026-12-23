@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asciify worker checks</title>
+<h1>Asciify worker checks</h1>
+<ul id="out" aria-live="polite"></ul>
+<script type="module">
+const bytes = (s) => new TextEncoder().encode(s);
+const open = (kind, data, seq = 1) => ({ type: 'open', seq, kind, bytes: data, settings: {} });
+const assert = (ok, why) => { if (!ok) throw new Error(why); };
+const lit = (px) => px.some((v, i) => i % 4 !== 3 && v > 0);
+
+// Sends messages to a fresh worker and collects replies until `done` matches one.
+function run(messages, done) {
+  return new Promise((resolve, reject) => {
+    const w = new Worker('./worker.js', { type: 'module' });
+    const got = [];
+    const end = (fn, value) => { clearTimeout(timer); w.terminate(); fn(value); };
+    const timer = setTimeout(() => end(reject, new Error('timed out')), 15000);
+    w.onerror = (e) => end(reject, new Error(e.message || 'worker failed to load'));
+    w.onmessage = ({ data }) => {
+      got.push(data);
+      if (data.type === 'fatal') end(reject, new Error(data.error));
+      else if (done(data)) end(resolve, got);
+    };
+    for (const m of messages) w.postMessage(m);
+  });
+}
+
+async function renders(kind, data) {
+  const got = await run([open(kind, data)], (m) => m.type === 'thumbnails' || m.type === 'failed');
+  const bad = got.find((m) => m.type === 'failed');
+  assert(!bad, bad?.error);
+  const frame = got.find((m) => m.type === 'frame');
+  assert(frame?.pixels.length === 960 * 540 * 4, 'wrong frame size');
+  assert(lit(frame.pixels), 'frame is blank');
+  assert(got.at(-1).pixels.length === 4 * 288 * 162 * 4, 'wrong thumbnails size');
+}
+
+async function png() {
+  const c = new OffscreenCanvas(64, 36);
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, 64, 36);
+  return new Uint8Array(await (await c.convertToBlob()).arrayBuffer());
+}
+
+const script = bytes('fn cell(x, y, cols, rows, t) { "#" }');
+
+const checks = {
+  'image renders': async () => renders('image', await png()),
+  'text file renders': () => renders('text', bytes('Hello\nAsciify')),
+  'script renders': () => renders('script', script),
+  'broken script returns its line number': async () => {
+    const broken = bytes('fn cell(x, y, cols, rows, t) {\n  "#"\n  let = ;\n}');
+    const got = await run([open('script', broken)], (m) => m.type === 'failed' || m.type === 'frame');
+    const m = got.at(-1);
+    assert(m.type === 'failed', 'broken script rendered');
+    assert(m.line === 3, `expected line 3, got: ${m.error}`);
+  },
+  'only the newest render is drawn': async () => {
+    const renderMsgs = [2, 3, 4, 5].map((seq) => ({ type: 'render', seq, settings: {} }));
+    const got = await run([open('script', script), ...renderMsgs], (m) => m.type === 'frame' && m.seq === 5);
+    assert(got.filter((m) => m.type === 'frame').length === 1, 'stale frames were drawn');
+  },
+  'PNG export': async () => {
+    const got = await run([open('script', script), { type: 'export', settings: {} }],
+      (m) => m.type === 'exported' || m.type === 'exportFailed');
+    const m = got.at(-1);
+    assert(m.type === 'exported', m.error);
+    assert(m.blob.type === 'image/png' && m.blob.size > 0, 'not a PNG');
+  },
+};
+
+for (const [name, check] of Object.entries(checks)) {
+  const li = document.getElementById('out').appendChild(document.createElement('li'));
+  li.textContent = `… ${name}`;
+  try {
+    await check();
+    li.textContent = `PASS ${name}`;
+  } catch (e) {
+    li.textContent = `FAIL ${name}: ${e.message}`;
+  }
+}
+</script>
+</html>
